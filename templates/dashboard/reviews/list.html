@@ -50,6 +50,14 @@
 .rv-page .chip-green { background: var(--g-light); color: var(--g); }
 .rv-page .chip-grey { background: #eceeed; color: var(--tx2); }
 .rv-page .chip-warn { background: #fff6e5; color: #a8700f; }
+.rv-page .chip-partner { background: #e6f0fb; color: #2f7fd1; }
+/* Keep the whole filter bar (search, 4 dropdowns, buttons) on one line on desktop. */
+@media (min-width: 1200px) {
+  .rv-page .lk-filter-form { flex-wrap: nowrap; }
+  .rv-page .lk-filter-search { flex: 2 1 200px; min-width: 160px; }
+  .rv-page select.lk-input { flex: 1 1 130px; width: auto; min-width: 110px; max-width: 190px; }
+  .rv-page .lk-filter-actions { flex: 0 0 auto; }
+}
 .rv-page .reply { margin-top: 10px; background: var(--subtle); border-left: 3px solid var(--g); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 13px; color: var(--tx2); white-space: pre-line; }
 .rv-page .reply .who { font-size: 11.5px; font-weight: 700; color: var(--g); margin-bottom: 2px; }
 .rv-page .actions { display: flex; gap: 6px; align-items: flex-start; flex-shrink: 0; }
@@ -121,6 +129,13 @@ body.dark-mode .rv-page .act, body.dark-mode .rv-page .btn-o { background: var(-
         </select>
       </div>
       <div>
+        <select name="owner" class="lk-input" aria-label="Owner">
+          <option value="">All owners</option>
+          <option value="ours" {% if owner_filter == 'ours' %}selected{% endif %}>Ours (Likhalaya)</option>
+          {% for pt in partners %}<option value="{{ pt.pk }}" {% if owner_filter == pt.pk|stringformat:'s' %}selected{% endif %}>{{ pt.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
         <select name="rating" class="lk-input" aria-label="Rating">
           <option value="">All ratings</option>
           {% for n in '54321' %}<option value="{{ n }}" {% if rating_filter == n %}selected{% endif %}>{{ n }} star{% if n != '1' %}s{% endif %}</option>{% endfor %}
@@ -149,6 +164,7 @@ body.dark-mode .rv-page .act, body.dark-mode .rv-page .btn-o { background: var(-
       <div class="body">
         <div class="d-flex flex-wrap align-items-center gap-2">
           <a class="pname" href="{% url 'dashboard:product_detail' r.product.pk %}">{{ r.product.name }}</a>
+          {% if r.product.partner %}<span class="chip chip-partner"><i class="fas fa-handshake me-1"></i>{{ r.product.partner.name }}</span>{% endif %}
           <span class="stars" aria-label="{{ r.rating }} out of 5">{% for s in r.stars %}{% if s == 'full' %}<i class="fas fa-star"></i>{% else %}<i class="far fa-star"></i>{% endif %}{% endfor %}</span>
           {% if r.is_verified_purchase %}<span class="chip chip-green"><i class="fas fa-circle-check me-1"></i>Verified</span>{% endif %}
           {% if not r.is_visible %}<span class="chip chip-grey"><i class="fas fa-eye-slash me-1"></i>Hidden</span>{% endif %}
@@ -189,7 +205,7 @@ body.dark-mode .rv-page .act, body.dark-mode .rv-page .btn-o { background: var(-
     {% empty %}
     <div class="empty">
       <i class="far fa-star" style="font-size:34px;opacity:.5;"></i>
-      <div class="mt-2">{% if search or rating_filter or status_filter or product_filter %}No reviews match your filters.{% else %}No reviews yet. They'll appear here once customers start rating products.{% endif %}</div>
+      <div class="mt-2">{% if search or rating_filter or status_filter or product_filter or owner_filter %}No reviews match your filters.{% else %}No reviews yet. They'll appear here once customers start rating products.{% endif %}</div>
     </div>
     {% endfor %}
 

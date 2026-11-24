@@ -632,6 +632,8 @@ body.dark-mode .nf-sub, body.dark-mode .dash-topbar .dropdown-menu .text-muted {
 .dash-topbar .dropdown-menu[style*="min-width:300px"] { width: min(270px, calc(100vw - 24px)); }
 
 .nf-ico-rev { background: #fdf3dc; color: #c9841a; }
+.nf-ico-partner { background: #e6f0fb; color: #2f7fd1; }
+body.dark-mode .nf-ico-partner { background: rgba(79,169,232,.16); color: #4fa9e8; }
 body.dark-mode .nf-ico-rev { background: rgba(208,136,78,.16); color: var(--dm-gold); }
 .nf-menu { width: min(340px, calc(100vw - 24px)) !important; max-height: 70vh; overflow-y: auto; padding: 6px 0 !important; }
 .nf-section { border-top: 1px solid var(--border, #eee); margin-top: 4px; }
@@ -897,6 +899,20 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
       </button>
       <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
 
+      {% if request.user.is_admin_user %}
+      <!-- Partnerships -->
+      <div class="dropdown">
+        <button class="btn btn-sm border-0" data-bs-toggle="dropdown" title="Partnerships" aria-label="Partnerships" style="color:#666;">
+          <i class="fas fa-handshake fa-lg"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+          <li><h6 class="dropdown-header fw-bold">Partnerships</h6></li>
+          <li><a class="dropdown-item small" href="{% url 'dashboard:partner_list' %}?add=1"><i class="fas fa-plus me-2 text-muted"></i>Add Partner</a></li>
+          <li><a class="dropdown-item small" href="{% url 'dashboard:partner_list' %}"><i class="fas fa-list me-2 text-muted"></i>All Partners</a></li>
+        </ul>
+      </div>
+      {% endif %}
+
       <!-- Dark mode toggle -->
       <button class="btn btn-sm border-0" id="darkModeToggle" title="Toggle dark mode" style="color:#666;">
         <i class="fas fa-moon" id="darkIcon"></i>
@@ -906,9 +922,9 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
       <div class="dropdown">
         <button class="btn btn-sm border-0 position-relative" data-bs-toggle="dropdown" style="color:#666;">
           <i class="fas fa-bell fa-lg"></i>
-          {% if new_orders_count or new_messages_count or new_reviews_count %}
+          {% if new_orders_count or new_other_messages_count or new_partnerships_count or new_reviews_count %}
           <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:9px;">
-            {{ new_orders_count|add:new_messages_count|add:new_reviews_count }}
+            {{ new_orders_count|add:new_other_messages_count|add:new_partnerships_count|add:new_reviews_count }}
           </span>
           {% endif %}
         </button>
@@ -934,10 +950,10 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
           </li>
           {% endfor %}
           {% endif %}
-          {% if new_messages_count %}
+          {% if new_other_messages_count %}
           <li class="nf-section">
             <a class="nf-section-head" href="{% url 'dashboard:message_list' %}?read=false">
-              <span><i class="fas fa-envelope me-1"></i>Messages <span class="nf-count">{{ new_messages_count }}</span></span>
+              <span><i class="fas fa-envelope me-1"></i>Messages <span class="nf-count">{{ new_other_messages_count }}</span></span>
               <span class="nf-viewall">View all <i class="fas fa-chevron-right"></i></span>
             </a>
           </li>
@@ -945,6 +961,26 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
           <li>
             <a class="dropdown-item nf-item" href="{{ n.url }}">
               <span class="nf-ico nf-ico-msg"><i class="fas fa-envelope fa-sm"></i></span>
+              <div class="nf-body">
+                <div class="nf-title">{{ n.title }}</div>
+                <div class="nf-sub">{{ n.sub }}</div>
+              </div>
+              <span class="nf-time">{{ n.ago }}</span>
+            </a>
+          </li>
+          {% endfor %}
+          {% endif %}
+          {% if new_partnerships_count %}
+          <li class="nf-section">
+            <a class="nf-section-head" href="{% url 'dashboard:message_list' %}?type=partnership&read=false">
+              <span><i class="fas fa-handshake me-1"></i>Partnerships <span class="nf-count">{{ new_partnerships_count }}</span></span>
+              <span class="nf-viewall">View all <i class="fas fa-chevron-right"></i></span>
+            </a>
+          </li>
+          {% for n in notif_partnerships %}
+          <li>
+            <a class="dropdown-item nf-item" href="{{ n.url }}">
+              <span class="nf-ico nf-ico-partner"><i class="fas fa-handshake fa-sm"></i></span>
               <div class="nf-body">
                 <div class="nf-title">{{ n.title }}</div>
                 <div class="nf-sub">{{ n.sub }}</div>
@@ -974,7 +1010,7 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
           </li>
           {% endfor %}
           {% endif %}
-          {% if not new_orders_count and not new_messages_count and not new_reviews_count %}
+          {% if not new_orders_count and not new_other_messages_count and not new_partnerships_count and not new_reviews_count %}
           <li><div class="text-center py-3 text-muted small"><i class="fas fa-check-circle text-success me-1"></i>All caught up!</div></li>
           {% endif %}
         </ul>

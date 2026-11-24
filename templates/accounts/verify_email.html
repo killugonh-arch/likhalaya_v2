@@ -176,6 +176,41 @@
   font-size:32px; color:#fff; margin-bottom:20px;
 }
 
+/* ============ Cancel-signup modal ============ */
+.lk-modal-backdrop {
+  position:fixed; inset:0; z-index:2000;
+  display:none; align-items:center; justify-content:center;
+  padding:16px; background:rgba(20,28,26,.5);
+}
+.lk-modal-backdrop.show { display:flex; }
+.lk-modal {
+  width:100%; max-width:440px; background:#fff; border-radius:20px;
+  padding:32px 28px 26px; text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.25);
+  animation:lk-pop .18s ease-out;
+}
+.lk-modal-icon {
+  width:68px; height:68px; margin:0 auto 18px; border-radius:50%;
+  display:grid; place-items:center; font-size:26px;
+  background:#f8ecdb; color:#c9841a;
+}
+.lk-modal h5 { font-family:'Inter',sans-serif; font-weight:700; font-size:17px; color:#1a2420; margin:0 0 8px; }
+.lk-modal p { color:#5f6b67; font-size:15px; line-height:1.55; margin:0 auto 24px; max-width:320px; }
+.lk-modal p strong { color:#1a2420; }
+.lk-modal-actions { display:flex; gap:12px; }
+.lk-modal-actions button {
+  flex:1; border-radius:12px; padding:13px 14px;
+  font-weight:700; font-size:15px; cursor:pointer;
+  transition:filter .15s ease, background .15s ease;
+}
+.lk-btn-stay  { background:#fff; color:#1E5F5A; border:1.5px solid #e9e4d6; }
+.lk-btn-stay:hover { background:#faf8f2; }
+.lk-btn-leave { background:#dc3545; color:#fff; border:1.5px solid #dc3545; }
+.lk-btn-leave:hover { filter:brightness(.94); }
+.lk-modal-actions button:focus-visible { outline:3px solid #e8a82a; outline-offset:2px; }
+@keyframes lk-pop { from{opacity:0; transform:scale(.95) translateY(8px);} to{opacity:1; transform:none;} }
+@media (prefers-reduced-motion: reduce) { .lk-modal { animation:none; } }
+
 @media (max-width:1199px) { .auth-split-card { max-width:760px; min-height:unset; } .auth-brand-panel { flex:0 0 38%; padding:42px 32px; } .auth-form-panel { padding:44px 34px; } }
 @media (max-width:899px)  { .auth-split-card { max-width:620px; } .auth-brand-panel { flex:0 0 36%; padding:34px 26px; } .auth-form-panel { padding:38px 30px; } }
 @media (max-width:599px)  {
@@ -276,19 +311,31 @@
           <button type="submit" class="btn-resend" id="resendSubmitBtn">Resend Code</button>
         </form>
 
-        <form method="post">
+        <form method="post" id="cancelForm">
           {% csrf_token %}
-          <button type="submit" name="cancel" value="1" class="auth-back-link"
-                  onclick="return confirm('Cancel this signup? You will need to register again.');">
+          <button type="button" class="auth-back-link" id="cancelSignupBtn">
             <i class="fas fa-arrow-left"></i>Cancel signup
           </button>
         </form>
-        <a href="{% url 'store:home' %}" class="auth-back-link tight">
+        <a href="{% url 'store:home' %}" class="auth-back-link tight" id="backToStoreLink">
           <i class="fas fa-store"></i>Back to Store
         </a>
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- Cancel-signup modal -->
+<div class="lk-modal-backdrop" id="cancelSignupModal" role="dialog" aria-modal="true" aria-labelledby="cancelSignupTitle">
+  <div class="lk-modal">
+    <div class="lk-modal-icon"><i class="fas fa-user-xmark"></i></div>
+    <h5 id="cancelSignupTitle">Cancel this signup?</h5>
+    <p>Your <strong>signup</strong> will be discarded. You will need to register again.</p>
+    <div class="lk-modal-actions">
+      <button type="button" class="lk-btn-stay" id="cancelSignupStay">Keep signing up</button>
+      <button type="button" class="lk-btn-leave" id="cancelSignupLeave">Cancel signup</button>
+    </div>
   </div>
 </div>
 {% endblock %}
@@ -420,6 +467,45 @@
       setTimeout(tickResend, 1000);
     }
     tickResend();
+  })();
+
+  /* ---- Cancel-signup modal (Cancel signup + Back to Store) ---- */
+  (function () {
+    var modal     = document.getElementById('cancelSignupModal');
+    var cancelBtn = document.getElementById('cancelSignupBtn');
+    var storeLink = document.getElementById('backToStoreLink');
+    var stayBtn   = document.getElementById('cancelSignupStay');
+    var leaveBtn  = document.getElementById('cancelSignupLeave');
+    var cancelForm = document.getElementById('cancelForm');
+    var mode = 'cancel', lastTrigger = null;
+
+    function openModal(m, trigger) {
+      mode = m; lastTrigger = trigger;
+      modal.classList.add('show'); stayBtn.focus();
+    }
+    function closeModal() {
+      modal.classList.remove('show');
+      if (lastTrigger) lastTrigger.focus();
+    }
+    cancelBtn.addEventListener('click', function () { openModal('cancel', cancelBtn); });
+    storeLink.addEventListener('click', function (e) {
+      e.preventDefault(); openModal('store', storeLink);
+    });
+    stayBtn.addEventListener('click', closeModal);
+    leaveBtn.addEventListener('click', function () {
+      if (mode === 'store') {
+        window.location.href = storeLink.getAttribute('href');
+        return;
+      }
+      var f = document.createElement('input');
+      f.type = 'hidden'; f.name = 'cancel'; f.value = '1';
+      cancelForm.appendChild(f);
+      cancelForm.submit();
+    });
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('show')) closeModal();
+    });
   })();
 
   /* Auto-focus first box on load */

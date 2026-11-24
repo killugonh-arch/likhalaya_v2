@@ -2,7 +2,7 @@ from django import forms
 from django.forms import inlineformset_factory, BaseInlineFormSet
 from likhalaya_project.image_validation import SafeImageFormMixin
 from django.utils.safestring import mark_safe
-from .models import Product, Category, ContactMessage, LivelihoodVideo, ProductImage, ProductDesign, ProductSize
+from .models import Product, Category, ContactMessage, LivelihoodVideo, ProductImage, ProductDesign, ProductSize, Partner
 
 
 # ── Facebook share links ───────────────────────────────────────────────
@@ -337,6 +337,32 @@ class ContactForm(SafeImageFormMixin, forms.ModelForm):
         return cleaned
 
 
+class PartnerForm(forms.ModelForm):
+    """Add / edit a partner (dashboard, admin only)."""
+
+    class Meta:
+        model = Partner
+        fields = ['name', 'partnership_type', 'contact_person', 'email', 'phone', 'notes']
+        labels = {'name': 'Partner name', 'partnership_type': 'Partnership type'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['partnership_type'].choices = (
+            [('', 'Select type')] + list(ContactMessage.PARTNERSHIP_TYPE_CHOICES)
+        )
+
+    def clean_name(self):
+        name = ' '.join((self.cleaned_data.get('name') or '').split())
+        if not name:
+            raise forms.ValidationError('Enter the partner name.')
+        clash = Partner.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise forms.ValidationError('A partner with this name already exists.')
+        return name
+
+
 class ProductForm(SafeImageFormMixin, forms.ModelForm):
     class Meta:
         model = Product
@@ -344,9 +370,10 @@ class ProductForm(SafeImageFormMixin, forms.ModelForm):
         # always calculated automatically from each design's own quantity
         # (see Product.total_stock / Product.recalculate_stock) — the admin
         # can never type a product-level stock number directly.
-        fields = ['name', 'category', 'materials_used', 'description', 'price_min', 'price_medium', 'price_max',
+        fields = ['name', 'category', 'partner', 'materials_used', 'description', 'price_min', 'price_medium', 'price_max',
                   'image', 'gcash_qr_code', 'is_active']
         labels = {
+            'partner': 'Product Owner',
             'price_min': 'Small Price',
             'price_medium': 'Medium Price',
             'price_max': 'Large Price',
@@ -378,6 +405,17 @@ class ProductForm(SafeImageFormMixin, forms.ModelForm):
             self.fields.pop('gcash_qr_code', None)
 
         self.fields['category'].empty_label = 'Select a category'
+
+        # Product owner: blank = ours (Likhalaya); otherwise one of the partners.
+        # Only active partners can be picked, plus the product's current partner
+        # (so editing an old product never silently drops it).
+        from django.db.models import Q
+        partner_q = Q(is_active=True)
+        if editing_existing and self.instance.partner_id:
+            partner_q |= Q(pk=self.instance.partner_id)
+        self.fields['partner'].queryset = Partner.objects.filter(partner_q).order_by('name')
+        self.fields['partner'].empty_label = 'Ours (Likhalaya)'
+        self.fields['partner'].required = False
         self.fields['price_medium'].required = False
         self.fields['price_medium'].help_text = (
             "Leave blank to auto-set as the midpoint between Small and Large."

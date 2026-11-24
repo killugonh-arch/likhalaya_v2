@@ -766,6 +766,45 @@ body.dark-mode .ds-confirm-icon.is-primary { background: rgba(26,188,156,.16); c
   </div>
 </div>
 
+<!-- Income by Partner -->
+<div class="dash-panel mb-4">
+  <div class="dash-panel-header"><h6>Income by Partner</h6></div>
+  <div class="table-responsive">
+    <table class="ds-table no-stack tbl-center mb-0">
+      <thead><tr><th>Owner</th><th>Product Sales</th><th>Share</th><th>Units</th><th>Orders</th></tr></thead>
+      <tbody>
+        {% for o in income_by_partner %}
+        <tr>
+          <td class="fw-semibold">
+            {% if o.is_partner %}<i class="fas fa-handshake me-1" style="color:#2f7fd1;"></i>{% else %}<i class="fas fa-store me-1 text-muted"></i>{% endif %}
+            {{ o.label }}
+            {% if o.is_partner and not o.is_active %}<span class="badge bg-secondary ms-1" style="font-size:10px;">Inactive</span>{% endif %}
+          </td>
+          <td class="fw-semibold" style="color:var(--brand-green);">₱{{ o.income|floatformat:2|intcomma }}</td>
+          <td>{{ o.share|floatformat:1 }}%</td>
+          <td>{{ o.units }}</td>
+          <td>{{ o.orders }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if financials.payment_breakdown %}
+      <tfoot>
+        <tr class="row-total">
+          <td>TOTAL</td>
+          <td>₱{{ income_by_partner_total.income|floatformat:2|intcomma }}</td>
+          <td>100%</td>
+          <td>{{ income_by_partner_total.units }}</td>
+          <td>{{ financials.order_count }}</td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  <div class="text-muted px-3 pb-3 pt-2" style="font-size:12px;">
+    Product sales only, from the same delivered orders as the table above. Shipping fees are not split because one order can contain items from more than one owner, so the Orders column can add up to more than the total.
+  </div>
+</div>
+
 <!-- Expenses -->
 <div class="row g-4 mb-4">
   <div class="col-12">
@@ -965,6 +1004,30 @@ body.dark-mode .ds-confirm-icon.is-primary { background: rgba(26,188,156,.16); c
 
 <div class="dash-panel mb-4">
   <div class="dash-panel-header">
+    <h6>Sales by Owner <span class="text-muted fw-normal" style="font-size:12px;">· delivered items in this period</span></h6>
+  </div>
+  <div class="table-responsive">
+    <table class="ds-table no-stack tbl-center mb-0">
+      <thead><tr><th>Owner</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+      <tbody>
+        {% for o in sales_by_owner %}
+        <tr>
+          <td class="fw-semibold" style="font-size:13px;">
+            {% if o.is_partner %}<i class="fas fa-handshake me-1" style="color:#2f7fd1;"></i>{% else %}<i class="fas fa-store me-1 text-muted"></i>{% endif %}
+            {{ o.label }}
+            {% if o.is_partner and not o.is_active %}<span class="badge bg-secondary ms-1" style="font-size:10px;">Inactive</span>{% endif %}
+          </td>
+          <td><span class="ds-badge ds-badge-neutral">{{ o.units }}</span></td>
+          <td class="fw-semibold" style="color:var(--brand-green);">₱{{ o.revenue|floatformat:2|intcomma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="dash-panel mb-4">
+  <div class="dash-panel-header">
     <h6>Top Products by Units Sold</h6>
   </div>
   <div class="table-responsive">
@@ -975,6 +1038,7 @@ body.dark-mode .ds-confirm-icon.is-primary { background: rgba(26,188,156,.16); c
         <tr>
           <td class="fw-semibold" style="font-size:13px;">
             {{ p.product_name|truncatechars:40 }}
+            {% if p.partner_name %}<span class="badge ms-1" style="background:#e6f0fb;color:#2f7fd1;font-size:10px;" title="Partner product"><i class="fas fa-handshake me-1"></i>{{ p.partner_name }}</span>{% endif %}
             {% if p.product_deleted %}
             <span class="ds-badge ds-badge-danger ms-1" style="font-size:10px;" title="{% if p.product_deleted_permanent %}Permanently removed{% else %}Removed (in Archive, can be restored){% endif %}">Removed</span>
             {% endif %}

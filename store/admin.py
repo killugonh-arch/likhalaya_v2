@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Product, ProductImage, Personnel, ContactMessage, LivelihoodVideo
+from .models import Category, Product, ProductImage, Personnel, ContactMessage, LivelihoodVideo, Partner
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -61,3 +61,10 @@ class ContactMessageAdmin(admin.ModelAdmin):
 class LivelihoodVideoAdmin(admin.ModelAdmin):
     list_display = ['title', 'order', 'is_active', 'show_on_home', 'created_at']
     list_editable = ['order', 'is_active', 'show_on_home']
+
+@admin.register(Partner)
+class PartnerAdmin(admin.ModelAdmin):
+    list_display = ['name', 'partnership_type', 'contact_person', 'email', 'is_active', 'created_at']
+    list_filter = ['partnership_type', 'is_active']
+    search_fields = ['name', 'contact_person', 'email']
+    list_editable = ['is_active']

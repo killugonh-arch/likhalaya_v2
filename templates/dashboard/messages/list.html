@@ -129,6 +129,7 @@ body.dark-mode .msg-row:hover, body.dark-mode .msg-row.is-unread { background: v
 
 <div class="msg-toolbar">
   <form method="get" class="lk-filter-form">
+      {% if type_filter %}<input type="hidden" name="type" value="{{ type_filter }}">{% endif %}
       <div class="lk-filter-search">
         <label class="visually-hidden" for="msg-search">Search</label>
         <i class="fas fa-search" aria-hidden="true"></i>

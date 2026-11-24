@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.activity import log_activity
 from dashboard.views import staff_required, admin_required, _safe_next
-from store.models import Product
+from store.models import Product, Partner
 
 from .forms import ReviewReplyForm
 from .models import Review
@@ -16,12 +16,13 @@ from .models import Review
 
 @staff_required
 def review_list(request):
-    qs = Review.objects.select_related('product', 'user').order_by('-created_at')
+    qs = Review.objects.select_related('product', 'product__partner', 'user').order_by('-created_at')
 
     search = request.GET.get('q', '').strip()
     rating = request.GET.get('rating', '')
     status = request.GET.get('status', '')
     product_id = request.GET.get('product', '')
+    owner = request.GET.get('owner', '')
 
     if search:
         qs = qs.filter(
@@ -42,6 +43,12 @@ def review_list(request):
         qs = qs.filter(is_verified_purchase=True)
     if product_id.isdigit():
         qs = qs.filter(product_id=int(product_id))
+    if owner == 'ours':
+        qs = qs.filter(product__partner__isnull=True)
+    elif owner.isdigit():
+        qs = qs.filter(product__partner_id=int(owner))
+    else:
+        owner = ''
 
     overall = Review.objects.aggregate(
         total=Count('id'),
@@ -63,6 +70,8 @@ def review_list(request):
         'rating_filter': rating,
         'status_filter': status,
         'product_filter': product_id,
+        'owner_filter': owner,
+        'partners': Partner.objects.order_by('name'),
         'products': Product.all_objects.filter(reviews__isnull=False).distinct().order_by('name'),
         'overall': {
             'total': overall['total'] or 0,

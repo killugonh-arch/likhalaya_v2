@@ -308,11 +308,10 @@
         </div>
         {% if form.agree_terms.errors %}<div class="auth-field-error" style="margin:-12px 0 14px;"><i class="fas fa-circle-exclamation"></i>{{ form.agree_terms.errors.0 }}</div>{% endif %}
 
-        <button type="submit" class="btn-auth" id="registerSubmitBtn" disabled>
+        <button type="submit" class="btn-auth" id="registerSubmitBtn">
           <i class="fas fa-user-plus" id="regBtnIcon"></i>
           <span id="regBtnText">Create Account</span>
         </button>
-        <div id="regNeedHint" style="display:none;margin-top:10px;font-size:12.5px;color:#8a6d1f;text-align:center;"></div>
       </form>
 
       <div class="auth-divider">or</div>
@@ -358,27 +357,78 @@
   const pwWeakMsg = document.getElementById('pwWeakMsg');
   const terms     = document.getElementById('id_agree_terms');
 
-  function updateSubmitState() {
-    if (form.dataset.submitting) return;
-    const hasName  = firstName && firstName.value.trim().length >= 2;
-    const hasEmail = email && isValidEmail(email.value);
-    const strength = pw1 ? measureStrength(pw1.value) : 0;
-    const pwMatch  = pw1 && pw2 && pw2.value.length > 0 && pw1.value === pw2.value;
-    const agreed   = terms && terms.checked;
-    submitBtn.disabled = !(hasName && hasEmail && strength >= 2 && pwMatch && agreed);
+  function clearFieldError(group) {
+    if (!group) return;
+    group.querySelectorAll('.js-err').forEach(function (n) { n.remove(); });
+  }
 
-    // Tell the user exactly what is still missing
-    var missing = [];
-    if (!hasName)  missing.push('first name');
-    if (!hasEmail) missing.push('valid email');
-    if (strength < 2) missing.push('stronger password (8+ characters plus a capital letter or number)');
-    else if (!pwMatch) missing.push('matching confirm password');
-    if (!agreed)   missing.push('agree to the Terms');
-    var need = document.getElementById('regNeedHint');
-    if (need) {
-      need.textContent = missing.length ? 'Still needed: ' + missing.join(', ') + '.' : '';
-      need.style.display = missing.length ? 'block' : 'none';
+  function showFieldError(field, msg) {
+    var group = field.closest('.auth-input-group') || field.closest('.auth-check-row');
+    if (!group) return;
+    clearFieldError(group);
+    var box = document.createElement('div');
+    box.className = 'auth-field-error js-err';
+    box.innerHTML = '<i class="fas fa-circle-exclamation"></i>';
+    box.appendChild(document.createTextNode(msg));
+    if (group.classList.contains('auth-check-row')) {
+      box.style.margin = '-12px 0 14px';
+      group.insertAdjacentElement('afterend', box);
+      box.classList.add('js-err');
+      box.dataset.forTerms = '1';
+    } else {
+      group.appendChild(box);
     }
+  }
+
+  function clearTermsError() {
+    document.querySelectorAll('[data-for-terms]').forEach(function (n) { n.remove(); });
+  }
+
+  // Checks every field. When show is true, puts a message under each field that
+  // needs fixing. Returns the first field with a problem (or null if all is OK).
+  function validateForm(show) {
+    var lastName = document.getElementById('id_last_name');
+    var problems = [];
+    function check(field, ok, msg) {
+      if (!field) return;
+      if (ok) { clearFieldError(field.closest('.auth-input-group')); return; }
+      problems.push(field);
+      if (show) showFieldError(field, msg);
+    }
+
+    var fn = firstName ? firstName.value.trim() : '';
+    check(firstName, fn.length >= 2, fn ? 'First name is too short.' : 'Please enter your first name.');
+
+    var ln = lastName ? lastName.value.trim() : '';
+    check(lastName, ln.length >= 1, 'Please enter your last name.');
+
+    var em = email ? email.value.trim() : '';
+    check(email, isValidEmail(em), em ? 'Please enter a valid email address.' : 'Please enter your email address.');
+
+    var p1 = pw1 ? pw1.value : '';
+    var weak = p1 && measureStrength(p1) < 2;
+    if (pwWeakMsg) pwWeakMsg.style.display = 'none';
+    check(pw1, !!p1 && !weak,
+          p1 ? 'Password is weak. Please choose another one.' : 'Please enter a password.');
+
+    var p2 = pw2 ? pw2.value : '';
+    check(pw2, !!p2 && p2 === p1,
+          p2 ? 'Passwords do not match.' : 'Please confirm your password.');
+
+    if (terms) {
+      clearTermsError();
+      if (!terms.checked) {
+        problems.push(terms);
+        if (show) showFieldError(terms, 'You must agree to the Terms of Service.');
+      }
+    }
+    return problems.length ? problems[0] : null;
+  }
+
+  // Once the person has tried to submit, refresh the messages as they fix things.
+  function updateSubmitState() {
+    if (form.dataset.submitting || !form.dataset.tried) return;
+    validateForm(true);
   }
 
   // Safety net: autofill / password managers can fill fields without firing 'input'
@@ -490,16 +540,25 @@
     });
   });
 
-  /* ---- Anti-double-submit ---- */
-  form.addEventListener('submit', function () {
-    if (submitBtn.disabled) return false;
+  /* ---- Submit: always clickable, shows what is missing ---- */
+  form.addEventListener('submit', function (e) {
+    if (form.dataset.submitting) { e.preventDefault(); return false; }
+    form.dataset.tried = '1';
+    var firstBad = validateForm(true);
+    if (firstBad) {
+      e.preventDefault();
+      if (firstBad.focus && firstBad.type !== 'checkbox') firstBad.focus();
+      var grp = firstBad.closest('.auth-input-group') || firstBad.closest('.auth-check-row');
+      if (grp && grp.scrollIntoView) grp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
     form.dataset.submitting = '1';
     submitBtn.disabled = true;
     document.getElementById('regBtnIcon').className = 'fas fa-spinner fa-spin';
     document.getElementById('regBtnText').textContent = 'Creating Account…';
   });
 
-  updateSubmitState();
+  // nothing to do on load: errors only appear after the first click
 })();
 </script>
 {% endblock %}

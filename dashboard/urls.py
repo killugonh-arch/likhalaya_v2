@@ -39,6 +39,12 @@ urlpatterns = [
     path('categories/<int:pk>/delete/', views.category_delete, name='category_delete'),
     path('categories/<int:pk>/restore/', views.category_restore, name='category_restore'),
     path('categories/<int:pk>/delete-permanent/', views.category_delete_permanent, name='category_delete_permanent'),
+    # Partners
+    path('partners/', views.partner_list, name='partner_list'),
+    path('partners/new/', views.partner_create, name='partner_create'),
+    path('partners/<int:pk>/edit/', views.partner_edit, name='partner_edit'),
+    path('partners/<int:pk>/toggle/', views.partner_toggle, name='partner_toggle'),
+    path('partners/<int:pk>/delete/', views.partner_delete, name='partner_delete'),
     # Messages
     path('messages/', views.message_list, name='message_list'),
     path('messages/chats/', chat_views.chat_list, name='chat_list'),

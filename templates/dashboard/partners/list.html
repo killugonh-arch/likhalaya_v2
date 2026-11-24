@@ -1,0 +1,192 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block page_title %}Partnerships{% endblock %}
+{% block title %}Partnerships – Dashboard{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+{% include 'dashboard/_filter_styles.html' %}
+{% endblock %}
+
+{% block dash_content %}
+<div class="dash-breadcrumb">
+  <a href="{% url 'dashboard:home' %}"><i class="fas fa-home"></i></a>
+  <span class="sep">/</span><span class="current">Partnerships</span>
+</div>
+<div class="pd-header-top">
+  <div class="pd-header-titles">
+    <h1 style="font-size:25px;">Partnerships</h1>
+    <p class="text-muted mb-0" style="font-size:13px;">Partners you sell products for. Pick a partner as the <strong>Product Owner</strong> when adding a product, and Reports and Reviews will separate their products from ours.</p>
+  </div>
+  <div class="pd-header-actions">
+    <button type="button" class="pd-btn pd-btn-primary" data-bs-toggle="modal" data-bs-target="#partnerModal" data-partner-open="create" data-action="{% url 'dashboard:partner_create' %}"><i class="fas fa-plus"></i> Add Partner</button>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-3">
+    <form method="get" class="lk-filter-form">
+      <div class="lk-filter-search">
+        <label class="visually-hidden" for="partner-search">Search</label>
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input id="partner-search" type="text" name="q" class="lk-input" placeholder="Search partner, contact or email…" value="{{ q }}">
+      </div>
+      <div class="lk-filter-actions">
+        <button type="submit" class="lk-btn lk-btn-primary"><i class="fas fa-search"></i>Search</button>
+        <a href="{% url 'dashboard:partner_list' %}" class="lk-btn lk-btn-ghost"><i class="fas fa-rotate-right"></i>Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table dash-table mb-0">
+      <thead><tr><th>Partner</th><th>Type</th><th>Contact</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in partners %}
+        <tr>
+          <td>
+            <div class="fw-semibold"><i class="fas fa-handshake me-1" style="color:#2f7fd1;"></i>{{ p.name }}</div>
+            {% if p.notes %}<div class="text-muted" style="font-size:12px;">{{ p.notes|truncatechars:70 }}</div>{% endif %}
+          </td>
+          <td><span class="text-muted" style="font-size:12px;">{{ p.get_partnership_type_display|default:"—" }}</span></td>
+          <td>
+            <div style="font-size:13px;">{{ p.contact_person|default:"—" }}</div>
+            {% if p.email %}<div class="text-muted" style="font-size:12px;">{{ p.email }}</div>{% endif %}
+            {% if p.phone %}<div class="text-muted" style="font-size:12px;">{{ p.phone }}</div>{% endif %}
+          </td>
+          <td>
+            {% if p.product_count %}
+            <a href="{% url 'dashboard:product_list' %}?owner={{ p.pk }}" class="badge bg-primary text-decoration-none" style="font-size:11px;" title="View this partner's products">{{ p.product_count }}</a>
+            {% else %}<span class="badge bg-light text-dark border" style="font-size:11px;">0</span>{% endif %}
+          </td>
+          <td>
+            {% if p.is_active %}<span class="badge bg-success" style="font-size:10px;">Active</span>
+            {% else %}<span class="badge bg-secondary" style="font-size:10px;">Inactive</span>{% endif %}
+          </td>
+          <td>
+            <div class="action-btns">
+              <a href="{% url 'dashboard:partner_edit' p.pk %}" class="btn-icon-action btn-icon-edit" title="Edit"
+                 data-bs-toggle="modal" data-bs-target="#partnerModal" data-partner-open="edit"
+                 data-action="{% url 'dashboard:partner_edit' p.pk %}"
+                 data-name="{{ p.name }}" data-type="{{ p.partnership_type }}"
+                 data-contact="{{ p.contact_person }}" data-email="{{ p.email }}"
+                 data-phone="{{ p.phone }}" data-notes="{{ p.notes }}"><i class="fas fa-pencil-alt"></i></a>
+              <form method="post" action="{% url 'dashboard:partner_toggle' p.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-icon-action" title="{% if p.is_active %}Deactivate{% else %}Activate{% endif %}">
+                  <i class="fas {% if p.is_active %}fa-toggle-on{% else %}fa-toggle-off{% endif %}"></i>
+                </button>
+              </form>
+              {% if not p.product_count %}
+              <button type="button" class="btn-icon-action btn-icon-delete" title="Delete" data-bs-toggle="modal" data-bs-target="#delete-partner-{{ p.pk }}"><i class="fas fa-trash"></i></button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-5 text-muted">
+          {% if q %}No partners match your search.{% else %}No partners yet. Click <strong>Add Partner</strong> to add your first one.{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% for p in partners %}{% if not p.product_count %}
+{% url 'dashboard:partner_delete' p.pk as partner_delete_url %}
+{% include 'partials/confirm_delete_modal.html' with id_prefix="delete-partner-" obj_pk=p.pk title='Delete Partner' message_prefix='Delete' item_name=p.name message_suffix='permanently? This partner has no products. This cannot be undone.' form_action=partner_delete_url submit_label='Delete' %}
+{% endif %}{% endfor %}
+
+<!-- Add / Edit partner pop-up -->
+<div class="modal fade" id="partnerModal" tabindex="-1" aria-labelledby="partnerModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <form method="post" id="partnerModalForm" action="{% url 'dashboard:partner_create' %}">
+        {% csrf_token %}
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold" id="partnerModalLabel">Add Partner</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-3" id="partnerModalHint">Add an organization you sell products for.</p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="ptName">Partner name<span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="ptName" name="name" maxlength="200" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="ptType">Partnership type</label>
+            <select class="form-select" id="ptType" name="partnership_type">
+              <option value="">Select type</option>
+              {% for value, label in partner_types %}{% if value %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}
+            </select>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="ptContact">Contact person</label>
+              <input type="text" class="form-control" id="ptContact" name="contact_person" maxlength="150">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="ptPhone">Phone</label>
+              <input type="text" class="form-control" id="ptPhone" name="phone" maxlength="30">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="ptEmail">Email</label>
+            <input type="email" class="form-control" id="ptEmail" name="email">
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold" for="ptNotes">Notes</label>
+            <textarea class="form-control" id="ptNotes" name="notes" rows="3" placeholder="Agreement details, what they supply, etc."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="pd-btn pd-btn-primary" id="partnerModalSubmit"><i class="fas fa-check"></i> <span>Add Partner</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modalEl = document.getElementById('partnerModal');
+  if (!modalEl) return;
+  var createUrl = "{% url 'dashboard:partner_create' %}";
+  var form = document.getElementById('partnerModalForm');
+  var title = document.getElementById('partnerModalLabel');
+  var hint = document.getElementById('partnerModalHint');
+  var submitText = document.querySelector('#partnerModalSubmit span');
+  var f = {
+    name: document.getElementById('ptName'), type: document.getElementById('ptType'),
+    contact: document.getElementById('ptContact'), phone: document.getElementById('ptPhone'),
+    email: document.getElementById('ptEmail'), notes: document.getElementById('ptNotes')
+  };
+
+  function fill(edit, t) {
+    function g(k) { return edit ? (t.getAttribute('data-' + k) || '') : ''; }
+    form.action = edit ? (t.getAttribute('data-action') || createUrl) : createUrl;
+    f.name.value = g('name'); f.type.value = g('type'); f.contact.value = g('contact');
+    f.phone.value = g('phone'); f.email.value = g('email'); f.notes.value = g('notes');
+    title.textContent = edit ? 'Edit Partner' : 'Add Partner';
+    hint.textContent = edit ? "Update this partner's details." : 'Add an organization you sell products for.';
+    submitText.textContent = edit ? 'Save Partner' : 'Add Partner';
+  }
+
+  // Bootstrap opens the modal from the data-bs-* attributes; we only fill it in.
+  modalEl.addEventListener('show.bs.modal', function (e) {
+    var t = e.relatedTarget;
+    if (t && t.getAttribute) fill(t.getAttribute('data-partner-open') === 'edit', t);
+  });
+  modalEl.addEventListener('shown.bs.modal', function () { f.name.focus(); });
+
+  {% if open_add %}
+  // Arrived from the topbar "Add Partner" shortcut: open the form straight away.
+  window.addEventListener('load', function () {
+    if (window.bootstrap) { fill(false, null); new bootstrap.Modal(modalEl).show(); }
+  });
+  {% endif %}
+})();
+</script>
+{% endblock %}

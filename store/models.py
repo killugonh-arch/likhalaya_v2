@@ -96,6 +96,10 @@ class Product(models.Model):
     )
     is_active = models.BooleanField(default=True)
     artisan_name = models.CharField(max_length=100, blank=True)
+    partner = models.ForeignKey(
+        'Partner', on_delete=models.PROTECT, null=True, blank=True, related_name='products',
+        help_text="Leave on 'Ours' for Likhalaya's own products, or choose the partner this product is for."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -132,6 +136,11 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def owner_label(self):
+        """'Likhalaya' for our own products, otherwise the partner's name."""
+        return self.partner.name if self.partner_id else 'Likhalaya'
 
     def get_absolute_url(self):
         return reverse('store:product_detail', kwargs={'slug': self.slug})
@@ -675,3 +684,26 @@ class LivelihoodVideo(models.Model):
             return (f'https://www.facebook.com/plugins/video.php?href={quote(url, safe="")}'
                      f'&show_text=false&autoplay=true&mute=1&loop=true')
         return url
+
+class Partner(models.Model):
+    """A partner organization we sell products for (added manually by an admin).
+
+    Products with no partner are Likhalaya's own. Reports and reviews use this
+    link to separate our products from each partner's.
+    """
+    name = models.CharField(max_length=200, unique=True)
+    partnership_type = models.CharField(
+        max_length=30, choices=ContactMessage.PARTNERSHIP_TYPE_CHOICES, blank=True
+    )
+    contact_person = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name

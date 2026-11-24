@@ -23,7 +23,9 @@ def _ago(dt):
 def dashboard_notifications(request):
     empty = {
         'new_orders_count': 0, 'new_messages_count': 0, 'new_reviews_count': 0,
+        'new_partnerships_count': 0, 'new_other_messages_count': 0,
         'notif_orders': [], 'notif_messages': [], 'notif_reviews': [],
+        'notif_partnerships': [],
     }
 
     if not request.user.is_authenticated:
@@ -34,6 +36,18 @@ def dashboard_notifications(request):
 
     pending_orders_count = Order.objects.filter(status='pending').count()
     unread_messages_count = ContactMessage.objects.filter(is_read=False).count()
+
+    # Partnership inquiries get their own bell section. They are still part of
+    # unread_messages_count (sidebar badge), so the bell splits them out of
+    # "Messages" to avoid counting the same inquiry twice.
+    partnership_qs = ContactMessage.objects.filter(
+        is_read=False, inquiry_type=ContactMessage.INQUIRY_PARTNERSHIP
+    )
+    other_messages_qs = ContactMessage.objects.filter(is_read=False).exclude(
+        inquiry_type=ContactMessage.INQUIRY_PARTNERSHIP
+    )
+    unread_partnerships_count = partnership_qs.count()
+    unread_other_messages_count = other_messages_qs.count()
 
     # Reviews that still have no staff reply
     unreplied_reviews_count = Review.objects.filter(
@@ -57,7 +71,16 @@ def dashboard_notifications(request):
             'url': reverse('dashboard:message_detail', args=[m.pk]),
             'ago': _ago(m.created_at),
         }
-        for m in ContactMessage.objects.filter(is_read=False).order_by('-created_at')[:2]
+        for m in other_messages_qs.order_by('-created_at')[:2]
+    ]
+    notif_partnerships = [
+        {
+            'title': m.organization_name or m.name,
+            'sub': f'{m.get_partnership_type_display() or "Partnership"} \u00b7 {m.name}',
+            'url': reverse('dashboard:message_detail', args=[m.pk]),
+            'ago': _ago(m.created_at),
+        }
+        for m in partnership_qs.order_by('-created_at')[:2]
     ]
     notif_reviews = [
         {
@@ -75,7 +98,10 @@ def dashboard_notifications(request):
         'new_orders_count': pending_orders_count,
         'new_messages_count': unread_messages_count,
         'new_reviews_count': unreplied_reviews_count,
+        'new_partnerships_count': unread_partnerships_count,
+        'new_other_messages_count': unread_other_messages_count,
         'notif_orders': notif_orders,
         'notif_messages': notif_messages,
         'notif_reviews': notif_reviews,
+        'notif_partnerships': notif_partnerships,
     }

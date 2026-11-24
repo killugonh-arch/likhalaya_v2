@@ -280,7 +280,7 @@
           <a href="{% url 'accounts:password_reset' %}" style="font-size:15px;font-weight:600;color:#14584A;text-decoration:underline;">Forgot password?</a>
         </div>
 
-        <button type="submit" class="btn-auth" id="loginSubmitBtn" disabled>
+        <button type="submit" class="btn-auth" id="loginSubmitBtn">
           <i class="fas fa-sign-in-alt" id="loginBtnIcon"></i>
           <span id="loginBtnText">Sign In</span>
         </button>
@@ -312,14 +312,37 @@
   const submitBtn     = document.getElementById('loginSubmitBtn');
   const loginForm     = document.getElementById('loginForm');
 
-  function updateSubmitState() {
-    const hasUser = usernameInput.value.trim().length > 0;
-    const hasPw   = passwordInput.value.length > 0;
-    submitBtn.disabled = !(hasUser && hasPw);
+  function showError(input, msg) {
+    var group = input.closest('.auth-input-group');
+    group.querySelectorAll('.js-err').forEach(function (n) { n.remove(); });
+    var box = document.createElement('div');
+    box.className = 'auth-field-error js-err';
+    box.innerHTML = '<i class="fas fa-circle-exclamation"></i>';
+    box.appendChild(document.createTextNode(msg));
+    group.appendChild(box);
   }
 
-  usernameInput.addEventListener('input', updateSubmitState);
-  passwordInput.addEventListener('input', updateSubmitState);
+  function clearError(input) {
+    input.closest('.auth-input-group').querySelectorAll('.js-err').forEach(function (n) { n.remove(); });
+  }
+
+  // Returns the first empty field (after showing a message under each empty one).
+  function validateLogin() {
+    var firstBad = null;
+    if (usernameInput.value.trim().length === 0) {
+      showError(usernameInput, 'Please enter your email.');
+      firstBad = usernameInput;
+    } else { clearError(usernameInput); }
+    if (passwordInput.value.length === 0) {
+      showError(passwordInput, 'Please enter your password.');
+      if (!firstBad) firstBad = passwordInput;
+    } else { clearError(passwordInput); }
+    return firstBad;
+  }
+
+  // After a failed click, remove each message as soon as the person types.
+  usernameInput.addEventListener('input', function () { if (this.value.trim()) clearError(this); });
+  passwordInput.addEventListener('input', function () { if (this.value) clearError(this); });
 
   togglePwBtn.addEventListener('click', function () {
     const isText = passwordInput.type === 'text';
@@ -327,14 +350,19 @@
     eyeIcon.className  = isText ? 'fas fa-eye' : 'fas fa-eye-slash';
   });
 
-  loginForm.addEventListener('submit', function () {
-    if (submitBtn.disabled) return false;
+  loginForm.addEventListener('submit', function (e) {
+    if (loginForm.dataset.submitting) { e.preventDefault(); return false; }
+    var bad = validateLogin();
+    if (bad) {
+      e.preventDefault();
+      bad.focus();
+      return false;
+    }
+    loginForm.dataset.submitting = '1';
     submitBtn.disabled = true;
     document.getElementById('loginBtnIcon').className = 'fas fa-spinner fa-spin';
     document.getElementById('loginBtnText').textContent = 'Signing In…';
   });
-
-  updateSubmitState();
 })();
 </script>
 {% endblock %}

@@ -42,8 +42,8 @@ def _safe_next(request, next_url, fallback):
         return next_url
     return fallback
 
-from store.models import Product, Category, ContactMessage, LivelihoodVideo, ProductImage, ProductSize, ProductDesign, MessageReply, clean_subject
-from store.forms import ProductForm, ProductImageFormSet
+from store.models import Product, Category, ContactMessage, LivelihoodVideo, ProductImage, ProductSize, ProductDesign, MessageReply, Partner, clean_subject
+from store.forms import ProductForm, ProductImageFormSet, PartnerForm
 from likhalaya_project.rate_limit import throttle
 
 # Exports do real work (unfiltered table pull + in-memory workbook build
@@ -448,8 +448,13 @@ def message_list(request):
     messages_qs = ContactMessage.objects.order_by('-created_at')
     read_filter = request.GET.get('read', '')
     search = request.GET.get('q', '')
+    type_filter = request.GET.get('type', '')
     if read_filter in {'true', 'false'}:
         messages_qs = messages_qs.filter(is_read=(read_filter == 'true'))
+    if type_filter in dict(ContactMessage.INQUIRY_CHOICES):
+        messages_qs = messages_qs.filter(inquiry_type=type_filter)
+    else:
+        type_filter = ''
     if search:
         messages_qs = messages_qs.filter(Q(name__icontains=search) | Q(subject__icontains=search) | Q(email__icontains=search))
     # Combine messages from the same sender (matched by email) into one row.
@@ -469,6 +474,7 @@ def message_list(request):
         'messages_list': page_obj,
         'page_obj': page_obj,
         'read_filter': read_filter,
+        'type_filter': type_filter,
         'search': search,
         'chat_rows': chat_inbox(search, read_filter) if page_obj.number == 1 else [],
     })
@@ -789,10 +795,17 @@ def message_delete_permanent(request, pk):
 # ─── Products ───────────────────────────────────────────────────────────────────
 @staff_required
 def product_list(request):
-    products = Product.objects.select_related('category').order_by('-created_at')
+    products = Product.objects.select_related('category', 'partner').order_by('-created_at')
     q = request.GET.get('q', '')
     cat_filter = request.GET.get('category', '')
     status_filter = request.GET.get('status', '')
+    owner_filter = request.GET.get('owner', '')
+    if owner_filter == 'ours':
+        products = products.filter(partner__isnull=True)
+    elif owner_filter.isdigit():
+        products = products.filter(partner_id=int(owner_filter))
+    else:
+        owner_filter = ''
     if q:
         products = products.filter(Q(name__icontains=q) | Q(artisan_name__icontains=q))
     if cat_filter:
@@ -812,6 +825,8 @@ def product_list(request):
         'categories': Category.objects.filter(is_active=True),
         'cat_filter': cat_filter,
         'status_filter': status_filter,
+        'owner_filter': owner_filter,
+        'partners': Partner.objects.order_by('name'),
     })
 
 
@@ -936,6 +951,7 @@ def product_edit(request, pk):
             'stock': product.stock,
             'is_active': product.is_active,
             'artisan_name': product.artisan_name,
+            'owner': product.owner_label,
             'image': product.image.name if product.image else '',
         }
         form = ProductForm(request.POST, request.FILES, instance=product, user=request.user)
@@ -976,6 +992,7 @@ def product_edit(request, pk):
                 'stock': product.stock,
                 'is_active': product.is_active,
                     'artisan_name': product.artisan_name,
+                'owner': product.owner_label,
                 'image': product.image.name if product.image else '',
             }
 
@@ -990,6 +1007,7 @@ def product_edit(request, pk):
                 'stock': 'Stock',
                 'is_active': 'Active status',
                 'artisan_name': 'Artisan',
+                'owner': 'Owner',
                 'image': 'Image',
             }
 
@@ -2331,6 +2349,92 @@ def get_others_category():
     return cat
 
 
+# ── Partners (admin only) ────────────────────────────────────────────────
+
+def _flash_form_errors(request, form):
+    for field, errs in form.errors.items():
+        label = form.fields[field].label if field in form.fields else ''
+        for err in errs:
+            messages.error(request, f'{label}: {err}' if label else str(err))
+
+
+@admin_required
+def partner_list(request):
+    q = request.GET.get('q', '').strip()
+    partners = Partner.objects.annotate(product_count=Count('products')).order_by('-is_active', 'name')
+    if q:
+        partners = partners.filter(
+            Q(name__icontains=q) | Q(contact_person__icontains=q) | Q(email__icontains=q)
+        )
+    return render(request, 'dashboard/partners/list.html', {
+        'partners': partners,
+        'q': q,
+        'partner_types': Partner._meta.get_field('partnership_type').choices,
+        'open_add': request.GET.get('add') == '1',
+    })
+
+
+@admin_required
+def partner_create(request):
+    if request.method == 'POST':
+        form = PartnerForm(request.POST)
+        if form.is_valid():
+            partner = form.save()
+            log_activity(request, 'create', f'Added partner "{partner.name}"',
+                         resource='Partner', resource_label=partner.name)
+            messages.success(request, f'Partner "{partner.name}" added. You can now pick it as the owner when adding or editing a product.')
+        else:
+            _flash_form_errors(request, form)
+    return redirect('dashboard:partner_list')
+
+
+@admin_required
+def partner_edit(request, pk):
+    partner = get_object_or_404(Partner, pk=pk)
+    if request.method == 'POST':
+        old_name = partner.name
+        form = PartnerForm(request.POST, instance=partner)
+        if form.is_valid():
+            partner = form.save()
+            log_activity(request, 'update', f'Updated partner "{partner.name}"',
+                         resource='Partner', resource_label=partner.name,
+                         previous_value=old_name, new_value=partner.name)
+            messages.success(request, f'Partner "{partner.name}" updated.')
+        else:
+            _flash_form_errors(request, form)
+    return redirect('dashboard:partner_list')
+
+
+@admin_required
+def partner_toggle(request, pk):
+    partner = get_object_or_404(Partner, pk=pk)
+    if request.method == 'POST':
+        partner.is_active = not partner.is_active
+        partner.save(update_fields=['is_active'])
+        state = 'activated' if partner.is_active else 'deactivated'
+        log_activity(request, 'update', f'Partner "{partner.name}" {state}',
+                     resource='Partner', resource_label=partner.name,
+                     new_value='Active' if partner.is_active else 'Inactive')
+        messages.success(request, f'Partner "{partner.name}" {state}.')
+    return redirect('dashboard:partner_list')
+
+
+@admin_required
+def partner_delete(request, pk):
+    partner = get_object_or_404(Partner, pk=pk)
+    if request.method == 'POST':
+        # all_objects: archived products still belong to the partner.
+        if Product.all_objects.filter(partner=partner).exists():
+            messages.error(request, f'"{partner.name}" still has products, so it cannot be deleted. Deactivate it instead.')
+        else:
+            name = partner.name
+            partner.delete()
+            log_activity(request, 'delete', f'Deleted partner "{name}"',
+                         resource='Partner', resource_label=name)
+            messages.success(request, f'Partner "{name}" deleted.')
+    return redirect('dashboard:partner_list')
+
+
 @staff_required
 def category_list(request):
     get_others_category()
@@ -2628,6 +2732,36 @@ def reports(request):
     gcash_product_income = gcash_row['product_income'] if gcash_row else Decimal('0')
     cod_product_income = cod_row['product_income'] if cod_row else Decimal('0')
 
+    # ── Income by Partner: the same delivered orders as "Income by Payment
+    # Method", split by who owns each product (ours vs. each partner).
+    # Items of a product that was later permanently deleted can no longer be
+    # traced to a partner, so they fall under "ours".
+    _inc_money = DecimalField(max_digits=14, decimal_places=2)
+    _inc_rows = {
+        (r['product__partner__name'] or ''): r
+        for r in (OrderItem.objects.filter(order__in=financials['orders_qs'].values('pk'))
+                  .values('product__partner__name')
+                  .annotate(income=Sum(ExpressionWrapper(F('product_price') * F('quantity'),
+                                                         output_field=_inc_money)),
+                            units=Sum('quantity'),
+                            orders=Count('order', distinct=True)))
+    }
+    income_by_partner = [{'label': 'Likhalaya (ours)', 'is_partner': False, 'is_active': True,
+                          **{k: _inc_rows.get('', {}).get(k) or 0 for k in ('income', 'units', 'orders')}}]
+    for _pt in Partner.objects.order_by('name'):
+        _r = _inc_rows.get(_pt.name, {})
+        if not _pt.is_active and not _r.get('units'):
+            continue
+        income_by_partner.append({'label': _pt.name, 'is_partner': True, 'is_active': _pt.is_active,
+                                  **{k: _r.get(k) or 0 for k in ('income', 'units', 'orders')}})
+    _inc_total = sum((r['income'] for r in income_by_partner), Decimal('0'))
+    for r in income_by_partner:
+        r['share'] = (r['income'] * 100 / _inc_total) if _inc_total else 0
+    income_by_partner_total = {
+        'income': _inc_total,
+        'units': sum(r['units'] for r in income_by_partner),
+    }
+
     # ── Secondary "Sales Analytics" section — order activity within the
     # selected period, scoped by created_at (when the order was placed).
     # EXCEPT anything that says "Delivered": that is counted by the date it
@@ -2724,6 +2858,37 @@ def reports(request):
             'web_revenue': Decimal('0'), 'walkin_revenue': Decimal('0'),
             'product_deleted': False, 'product_deleted_permanent': False,
             'category_deleted': False,
+        })
+
+    # ── Ownership: which products are ours vs. a partner's ──────────────
+    _owner_by_name = {}
+    for _n, _pn in (Product.all_objects.filter(partner__isnull=False)
+                    .values_list('name', 'partner__name')):
+        _owner_by_name[(_n or '').strip().lower()] = _pn
+    for tp in top_products:
+        tp['partner_name'] = _owner_by_name.get((tp['product_name'] or '').strip().lower(), '')
+
+    _money = DecimalField(max_digits=14, decimal_places=2)
+    _owner_sales = {
+        (r['product__partner__name'] or ''): r
+        for r in top_items_qs.values('product__partner__name').annotate(
+            units=Sum('quantity'),
+            revenue=Sum(ExpressionWrapper(F('product_price') * F('quantity'), output_field=_money)),
+        )
+    }
+    sales_by_owner = [{
+        'label': 'Likhalaya (ours)', 'is_partner': False, 'is_active': True,
+        'units': _owner_sales.get('', {}).get('units') or 0,
+        'revenue': _owner_sales.get('', {}).get('revenue') or Decimal('0'),
+    }]
+    for _p in Partner.objects.order_by('name'):
+        _row = _owner_sales.get(_p.name, {})
+        _units = _row.get('units') or 0
+        if not _p.is_active and not _units:
+            continue
+        sales_by_owner.append({
+            'label': _p.name, 'is_partner': True, 'is_active': _p.is_active,
+            'units': _units, 'revenue': _row.get('revenue') or Decimal('0'),
         })
 
     # Trend chart is anchored to the selected YEAR (Jan–Dec) rather than a
@@ -2856,6 +3021,9 @@ def reports(request):
         'awaiting_count': awaiting_count,
         'awaiting_value': awaiting_value,
         'top_products': top_products,
+        'sales_by_owner': sales_by_owner,
+        'income_by_partner': income_by_partner,
+        'income_by_partner_total': income_by_partner_total,
         'monthly_trend': monthly_trend,
         'monthly_history': monthly_history,
         'expense_categories': Expense.CATEGORY_CHOICES,
