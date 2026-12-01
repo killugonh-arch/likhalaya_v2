@@ -871,6 +871,9 @@ body:not(.dark-mode) :where(.form-control, .form-select, .ds-input, .lk-input, .
       <i class="fas fa-box-archive"></i><span>Archive</span>
     </a>
     {% endif %}
+    <a href="{% url 'dashboard:user_manual' %}" class="sidebar-link {% block sb_manual %}{% endblock %}">
+      <i class="fas fa-book-open"></i><span>User Manual</span>
+    </a>
     {% elif user.is_courier_user %}
     <div class="sidebar-section-label">Deliveries</div>
     <a href="{% url 'dashboard:courier_order_list' %}" class="sidebar-link {% block sb_deliveries %}{% endblock %}">

@@ -1,0 +1,350 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+{% block page_title %}User Manual{% endblock %}
+{% block title %}User Manual – Dashboard{% endblock %}
+{% block sb_manual %}active{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+  .um-nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .um-nav .um-tab { border:1px solid rgba(0,0,0,.12); background:transparent; color:inherit; padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+  .um-nav .um-tab.active { background:#0f4c3a; border-color:#0f4c3a; color:#fff; }
+  .um-pane { display:none; }
+  .um-pane.active { display:block; }
+  .um-card { margin-bottom:12px; }
+  .um-card h2 { font-size:16px; font-weight:700; margin:0 0 10px; }
+  .um-card ol, .um-card ul { margin:0 0 6px; padding-left:20px; font-size:14px; }
+  .um-card li { margin-bottom:4px; }
+  .um-card table { width:100%; font-size:13.5px; }
+  .um-card th, .um-card td { padding:8px 10px; border-bottom:1px solid rgba(0,0,0,.08); vertical-align:middle; text-align:center; }
+  .um-card th { font-weight:700; }
+  .um-fig { margin:14px 0 4px; }
+  .um-fig img { display:block; width:100%; max-width:640px; margin:0 auto; height:auto; border:1px solid rgba(0,0,0,.12); border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.08); cursor:zoom-in; }
+  .um-fig figcaption { font-size:12px; opacity:.7; margin-top:6px; text-align:center; }
+  .um-fig img.zoom { position:fixed; inset:4vh 4vw; width:92vw; height:92vh; max-width:none; object-fit:contain; background:rgba(0,0,0,.85); z-index:2000; cursor:zoom-out; border:0; border-radius:0; }
+  .um-diag { margin:14px 0 6px; overflow-x:auto; }
+  .um-diag svg { display:block; width:100%; min-width:520px; height:auto; margin:0 auto; }
+  .um-diag figcaption { font-size:12px; opacity:.7; margin-top:4px; text-align:center; }
+  .um-box { fill:#e8f3ef; stroke:#0f4c3a; stroke-width:1.5; }
+  .um-t { fill:#0f4c3a; font-size:13px; font-weight:600; font-family:inherit; }
+  .um-num { fill:#0f4c3a; }
+  .um-numt { fill:#fff; font-size:11px; font-weight:700; font-family:inherit; }
+  .um-line { stroke:#0f4c3a; stroke-width:2; }
+  .um-arrow { fill:#0f4c3a; }
+  body.dark-mode .um-box { fill:#16352c; stroke:#6fcf9f; }
+  body.dark-mode .um-t { fill:#d9f3e6; }
+  body.dark-mode .um-num { fill:#6fcf9f; }
+  body.dark-mode .um-numt { fill:#0b1f19; }
+  body.dark-mode .um-line { stroke:#6fcf9f; }
+  body.dark-mode .um-arrow { fill:#6fcf9f; }
+  .um-note { font-size:13px; opacity:.8; }
+  .um-admin-tag { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#fdecea; color:#c0392b; margin-left:6px; vertical-align:middle; }
+  body.dark-mode .um-nav .um-tab { border-color:rgba(255,255,255,.2); }
+  body.dark-mode .um-card th, body.dark-mode .um-card td { border-bottom-color:rgba(255,255,255,.12); }
+</style>
+{% endblock %}
+
+{% block dash_content %}
+<div class="dash-breadcrumb">
+  <a href="{% url 'dashboard:home' %}"><i class="fas fa-home"></i></a>
+  <span class="sep">/</span><span class="current">User Manual</span>
+</div>
+
+<div class="mb-3">
+  <h1 style="font-size:25px;">User Manual</h1>
+  <p class="text-muted mb-0" style="font-size:13px;">A quick guide for the people who run LIKHALAYA. Parts marked <strong>Admin only</strong> cannot be used by Staff.</p>
+</div>
+
+<div class="um-nav" role="tablist">
+  <button type="button" class="um-tab active" data-um="staff">Staff Guide</button>
+  {% if user.is_admin_user %}<button type="button" class="um-tab" data-um="admin">Admin Guide</button>{% endif %}
+  <button type="button" class="um-tab" data-um="access">Who Can Do What</button>
+  <button type="button" class="um-tab" data-um="help">Quick Fixes</button>
+</div>
+
+<!-- ───────────── STAFF GUIDE ───────────── -->
+<div class="um-pane active" id="um-staff">
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>1. Log in and change your password</h2>
+    <ol>
+      <li>Go to the website, click <strong>Login</strong>, enter your username and password, then open <strong>Dashboard</strong>.</li>
+      <li>To change your password, open <strong>Profile</strong>, then <strong>Change Password</strong>. Enter the current password and the new one twice.</li>
+    </ol>
+    <p class="um-note mb-0">After 5 wrong passwords your account is locked for about 5 minutes. The new password must be at least 8 characters, not a common password, not all numbers, and different from your old one. Forgot it? Click <strong>Forgot password</strong> on the login page and use the link sent to your email.</p>
+      <figure class="um-fig">
+      <img src="{% static 'manual/staff-login.png' %}" alt="Login page and the Profile, Change Password page." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Login page and the Profile, Change Password page.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>2. Process an order</h2>
+    <ol>
+      <li>Open <strong>Orders</strong> and click the order. For GCash, check the uploaded receipt. COD is paid on delivery.</li>
+      <li>Click <strong>Start Processing</strong> and enter the estimated delivery days (1 to 60). The customer is notified. Use <strong>Set ETA</strong> to change it until the order is delivered.</li>
+      <li>Click <strong>Mark Ready for Delivery</strong> once it is packed.</li>
+      <li>Assign the order to yourself. Only an Admin can assign it to someone else.</li>
+      <li>To cancel, use <strong>Cancel</strong>. Items go back to stock. Use <strong>Undo cancel</strong> if it was a mistake.</li>
+    </ol>
+    <table class="mt-2">
+      <tr><th>Status</th><th>Meaning</th></tr>
+      <tr><td>Pending</td><td>New order, waiting for you</td></tr>
+      <tr><td>Processing</td><td>You started preparing it</td></tr>
+      <tr><td>Confirmed</td><td>Packed and ready for delivery</td></tr>
+      <tr><td>Shipped</td><td>The courier picked it up</td></tr>
+      <tr><td>Delivered</td><td>The customer received it</td></tr>
+      <tr><td>Cancelled</td><td>Order cancelled</td></tr>
+    </table>
+      <figure class="um-diag">
+      <svg viewBox="0 0 910 88" style="max-width:910px" role="img" aria-label="Order status flow: you handle Pending to Confirmed, the courier handles Shipped and Delivered." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">Pending</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="49.0" text-anchor="middle" class="um-t">Processing</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="49.0" text-anchor="middle" class="um-t">Confirmed</text><line x1="534" y1="44.0" x2="558" y2="44.0" class="um-line"/><polygon points="568,44.0 556,37 556,51" class="um-arrow"/><rect x="564" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="580" cy="28" r="10" class="um-num"/><text x="580" y="32" text-anchor="middle" class="um-numt">4</text><text x="639.0" y="49.0" text-anchor="middle" class="um-t">Shipped</text><line x1="718" y1="44.0" x2="742" y2="44.0" class="um-line"/><polygon points="752,44.0 740,37 740,51" class="um-arrow"/><rect x="748" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="764" cy="28" r="10" class="um-num"/><text x="764" y="32" text-anchor="middle" class="um-numt">5</text><text x="823.0" y="49.0" text-anchor="middle" class="um-t">Delivered</text></svg>
+      <figcaption>Order status flow: you handle Pending to Confirmed, the courier handles Shipped and Delivered.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/staff-orders.png' %}" alt="Order details with the payment proof and the Start Processing, Mark Ready, and Cancel buttons." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Order details with the payment proof and the Start Processing, Mark Ready, and Cancel buttons.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>3. Deliveries</h2>
+    <ol>
+      <li>Open <strong>Deliveries</strong>. You see only the orders assigned to you.</li>
+      <li>Pick up the order and upload the <strong>pickup proof</strong> photo. Status becomes Shipped.</li>
+      <li>Hand it to the customer and upload the <strong>delivery proof</strong> photo. Status becomes Delivered. For COD, collect the payment.</li>
+    </ol>
+    <p class="um-note mb-0">The same steps work in the mobile app. Don't change these two statuses by hand.</p>
+      <figure class="um-diag">
+      <svg viewBox="0 0 910 88" style="max-width:910px" role="img" aria-label="Delivery steps, each with a proof photo." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">Order assigned</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="48.0" text-anchor="middle" class="um-t">Pickup</text><text x="271.0" y="64.0" text-anchor="middle" class="um-t">proof photo</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="49.0" text-anchor="middle" class="um-t">Shipped</text><line x1="534" y1="44.0" x2="558" y2="44.0" class="um-line"/><polygon points="568,44.0 556,37 556,51" class="um-arrow"/><rect x="564" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="580" cy="28" r="10" class="um-num"/><text x="580" y="32" text-anchor="middle" class="um-numt">4</text><text x="639.0" y="48.0" text-anchor="middle" class="um-t">Delivery</text><text x="639.0" y="64.0" text-anchor="middle" class="um-t">proof photo</text><line x1="718" y1="44.0" x2="742" y2="44.0" class="um-line"/><polygon points="752,44.0 740,37 740,51" class="um-arrow"/><rect x="748" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="764" cy="28" r="10" class="um-num"/><text x="764" y="32" text-anchor="middle" class="um-numt">5</text><text x="823.0" y="49.0" text-anchor="middle" class="um-t">Delivered</text></svg>
+      <figcaption>Delivery steps, each with a proof photo.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/staff-deliveries.png' %}" alt="Deliveries page with the pickup and delivery proof upload." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Deliveries page with the pickup and delivery proof upload.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>4. Walk-in sales</h2>
+    <ol>
+      <li>Open <strong>Walk-in Sales</strong> and add the customer name (optional) and contact.</li>
+      <li>Choose the products, sizes or designs, and quantities, then record the sale.</li>
+    </ol>
+    <p class="um-note mb-0">Walk-in sales are cash only and marked Delivered right away. Stock is deducted. Only an Admin can void a sale.</p>
+      <figure class="um-fig">
+      <img src="{% static 'manual/staff-walkin.png' %}" alt="Walk-in Sales form." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Walk-in Sales form.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>5. Products and categories</h2>
+    <ul>
+      <li>Add or edit a product: name, category, materials, description, and prices per size (Small, Medium, Large).</li>
+      <li>Stock can be one simple number, or per size and per design. Add a main image and extra images.</li>
+      <li>Deactivate a product to hide it from the shop. Staff can edit categories but cannot add or delete them. Staff cannot delete products.</li>
+    </ul>
+      <figure class="um-fig">
+      <img src="{% static 'manual/staff-products.png' %}" alt="Products Catalog page with numbered buttons." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption><strong>1</strong> Add Product &nbsp; <strong>2</strong> Search and filters &nbsp; <strong>3</strong> Edit a product &nbsp; <strong>4</strong> Delete (Admin only) &nbsp; <strong>5</strong> Products link in the sidebar</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>6. Messages, reviews, and videos</h2>
+    <ul>
+      <li><strong>Messages:</strong> open an inquiry, reply, and update its status (New, Under Review, In Progress, Resolved, Closed). Live chats from the mobile app are under Messages, then Chats.</li>
+      <li><strong>Reviews:</strong> reply to a review, or hide or show it.</li>
+      <li><strong>Livelihood Videos:</strong> staff can view and add videos.</li>
+    </ul>
+      <figure class="um-diag">
+      <svg viewBox="0 0 910 88" style="max-width:910px" role="img" aria-label="Message status order for customer inquiries." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">New</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="49.0" text-anchor="middle" class="um-t">Under Review</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="49.0" text-anchor="middle" class="um-t">In Progress</text><line x1="534" y1="44.0" x2="558" y2="44.0" class="um-line"/><polygon points="568,44.0 556,37 556,51" class="um-arrow"/><rect x="564" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="580" cy="28" r="10" class="um-num"/><text x="580" y="32" text-anchor="middle" class="um-numt">4</text><text x="639.0" y="49.0" text-anchor="middle" class="um-t">Resolved</text><line x1="718" y1="44.0" x2="742" y2="44.0" class="um-line"/><polygon points="752,44.0 740,37 740,51" class="um-arrow"/><rect x="748" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="764" cy="28" r="10" class="um-num"/><text x="764" y="32" text-anchor="middle" class="um-numt">5</text><text x="823.0" y="49.0" text-anchor="middle" class="um-t">Closed</text></svg>
+      <figcaption>Message status order for customer inquiries.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/staff-messages.png' %}" alt="Messages inbox and the reply and status options." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Messages inbox and the reply and status options.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>7. Reports and GCash QR</h2>
+    <ul>
+      <li><strong>Reports:</strong> pick the month and year. Add an expense with a description, amount, and category (Materials, Utilities, Wages, Logistics, Other). An Admin approves it.</li>
+      <li><strong>GCash QR Code:</strong> you can view the active QR, the same one customers see at checkout. To remove it, send a removal request with a reason.</li>
+    </ul>
+      <figure class="um-fig">
+      <img src="{% static 'manual/staff-reports.png' %}" alt="Reports page with the Add Expense form." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Reports page with the Add Expense form.</figcaption>
+    </figure>
+</div></div>
+</div>
+
+{% if user.is_admin_user %}
+<!-- ───────────── ADMIN GUIDE ───────────── -->
+<div class="um-pane" id="um-admin">
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>1. Users and staff accounts <span class="um-admin-tag">Admin only</span></h2>
+    <ol>
+      <li>Open <strong>Users</strong>, then <strong>Add Staff</strong>. Fill in the details and save. The account is active right away.</li>
+      <li>Give the username and starting password in person and ask them to change it in Profile.</li>
+      <li><strong>Activate / Deactivate</strong> blocks or allows login. <strong>Delete</strong> moves the user to the Archive. <strong>Delete permanently</strong> removes them for good.</li>
+    </ol>
+    <p class="um-note mb-0">Mobile app access is set in the /admin/ site: tick mobile access for staff made on the website, or create a one-time code under <strong>Staff invites</strong>. Accounts made with an invite code work in the mobile app only.</p>
+      <figure class="um-diag">
+      <svg viewBox="0 0 542 88" style="max-width:542px" role="img" aria-label="Creating a Staff account." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">Add Staff</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="48.0" text-anchor="middle" class="um-t">Give login</text><text x="271.0" y="64.0" text-anchor="middle" class="um-t">in person</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="48.0" text-anchor="middle" class="um-t">Staff changes</text><text x="455.0" y="64.0" text-anchor="middle" class="um-t">password</text></svg>
+      <figcaption>Creating a Staff account.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/admin-users.png' %}" alt="Users page with the Add Staff button." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Users page with the Add Staff button.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>2. Orders, couriers, and shipping rates <span class="um-admin-tag">Admin only</span></h2>
+    <ul>
+      <li>Assign an order to any courier or staff member in <strong>Orders</strong>.</li>
+      <li>Add a custom shipping rate per barangay, city, or province. It overrides the built-in fee and can be turned on, off, or deleted. The fee depends on the customer's location, not the number of items.</li>
+      <li>Void a walk-in sale with <strong>Void</strong> (stock goes back), and <strong>Restore</strong> it if it was a mistake.</li>
+    </ul>
+      <figure class="um-fig">
+      <img src="{% static 'manual/admin-shipping.png' %}" alt="Assign courier and the custom shipping rates in Orders." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Assign courier and the custom shipping rates in Orders.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>3. Products, categories, and partners <span class="um-admin-tag">Admin only</span></h2>
+    <ul>
+      <li>Delete a product, category, message, video, or review. It goes to the Archive first.</li>
+      <li>Add or delete categories. Products of a deleted category move to <strong>Others</strong>.</li>
+      <li><strong>Partners:</strong> add a partner (name, type, contact person, email, phone, notes), edit it, turn it on or off, or delete it. Pick the partner as the product owner when adding or editing a product.</li>
+    </ul>
+      <figure class="um-fig">
+      <img src="{% static 'manual/admin-partners.png' %}" alt="Partnerships page with the Add Partner form." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Partnerships page with the Add Partner form.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>4. GCash QR Code <span class="um-admin-tag">Admin only</span></h2>
+    <ol>
+      <li>Open <strong>GCash QR Code</strong> and upload the QR.</li>
+      <li>Check the preview, then <strong>Confirm</strong> or <strong>Cancel</strong>.</li>
+      <li>Replace or remove the QR when needed, update the account details, and approve or reject staff removal requests.</li>
+    </ol>
+    <p class="um-note mb-0">Be careful. A wrong QR means customers pay the wrong account.</p>
+      <figure class="um-diag">
+      <svg viewBox="0 0 726 88" style="max-width:726px" role="img" aria-label="GCash QR steps. Check carefully before confirming." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">Upload QR</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="49.0" text-anchor="middle" class="um-t">Check preview</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="49.0" text-anchor="middle" class="um-t">Confirm</text><line x1="534" y1="44.0" x2="558" y2="44.0" class="um-line"/><polygon points="568,44.0 556,37 556,51" class="um-arrow"/><rect x="564" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="580" cy="28" r="10" class="um-num"/><text x="580" y="32" text-anchor="middle" class="um-numt">4</text><text x="639.0" y="48.0" text-anchor="middle" class="um-t">Shown at</text><text x="639.0" y="64.0" text-anchor="middle" class="um-t">checkout</text></svg>
+      <figcaption>GCash QR steps. Check carefully before confirming.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/admin-gcash.png' %}" alt="GCash QR Code page with upload and preview." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>GCash QR Code page with upload and preview.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>5. Close the month in Reports <span class="um-admin-tag">Admin only</span></h2>
+    <ol>
+      <li>Open <strong>Reports</strong> and pick the month and year. Only Delivered orders count.</li>
+      <li>Approve the expenses that should count. Only approved expenses are deducted.</li>
+      <li>Check the totals, Net Product Income, and the PDL share.</li>
+      <li>Click <strong>Finalize Month</strong> to lock the figures, then <strong>Export to Excel</strong>.</li>
+      <li>To fix something, click <strong>Reopen</strong>, edit, then finalize again.</li>
+    </ol>
+    <p class="um-note mb-0">The PDL percentage is set in the /admin/ site under <strong>PDL Allocation Rule</strong>.</p>
+      <figure class="um-diag">
+      <svg viewBox="0 0 910 88" style="max-width:910px" role="img" aria-label="Monthly closing steps. Use Reopen to fix a finalized month." xmlns="http://www.w3.org/2000/svg"><rect x="12" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="28" cy="28" r="10" class="um-num"/><text x="28" y="32" text-anchor="middle" class="um-numt">1</text><text x="87.0" y="49.0" text-anchor="middle" class="um-t">Add expenses</text><line x1="166" y1="44.0" x2="190" y2="44.0" class="um-line"/><polygon points="200,44.0 188,37 188,51" class="um-arrow"/><rect x="196" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="212" cy="28" r="10" class="um-num"/><text x="212" y="32" text-anchor="middle" class="um-numt">2</text><text x="271.0" y="48.0" text-anchor="middle" class="um-t">Approve</text><text x="271.0" y="64.0" text-anchor="middle" class="um-t">expenses</text><line x1="350" y1="44.0" x2="374" y2="44.0" class="um-line"/><polygon points="384,44.0 372,37 372,51" class="um-arrow"/><rect x="380" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="396" cy="28" r="10" class="um-num"/><text x="396" y="32" text-anchor="middle" class="um-numt">3</text><text x="455.0" y="49.0" text-anchor="middle" class="um-t">Check totals</text><line x1="534" y1="44.0" x2="558" y2="44.0" class="um-line"/><polygon points="568,44.0 556,37 556,51" class="um-arrow"/><rect x="564" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="580" cy="28" r="10" class="um-num"/><text x="580" y="32" text-anchor="middle" class="um-numt">4</text><text x="639.0" y="49.0" text-anchor="middle" class="um-t">Finalize Month</text><line x1="718" y1="44.0" x2="742" y2="44.0" class="um-line"/><polygon points="752,44.0 740,37 740,51" class="um-arrow"/><rect x="748" y="12" width="150" height="64" rx="12" class="um-box"/><circle cx="764" cy="28" r="10" class="um-num"/><text x="764" y="32" text-anchor="middle" class="um-numt">5</text><text x="823.0" y="49.0" text-anchor="middle" class="um-t">Export to Excel</text></svg>
+      <figcaption>Monthly closing steps. Use Reopen to fix a finalized month.</figcaption>
+    </figure>
+    <figure class="um-fig">
+      <img src="{% static 'manual/admin-finalize.png' %}" alt="Reports page with Approve Expenses, Finalize Month, and Export to Excel." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Reports page with Approve Expenses, Finalize Month, and Export to Excel.</figcaption>
+    </figure>
+</div></div>
+
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>6. Archive and Activity Log <span class="um-admin-tag">Admin only</span></h2>
+    <ul>
+      <li><strong>Archive:</strong> restore a deleted item, or delete it permanently. Permanent deletion can't be undone, so double-check first.</li>
+      <li><strong>Activity Log:</strong> shows logins, failed logins, creates, updates, deletes, restores, and status changes. Open an entry to see the field-by-field changes, filter by user, or export to CSV.</li>
+    </ul>
+      <figure class="um-fig">
+      <img src="{% static 'manual/admin-archive.png' %}" alt="Archive and Activity Log pages." loading="lazy" onerror="this.closest('figure').remove()">
+      <figcaption>Archive and Activity Log pages.</figcaption>
+    </figure>
+</div></div>
+</div>
+{% endif %}
+
+<!-- ───────────── WHO CAN DO WHAT ───────────── -->
+<div class="um-pane" id="um-access">
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>Who can do what</h2>
+    <table>
+      <tr><th>Feature</th><th>Admin</th><th>Staff</th></tr>
+      <tr><td>Orders: process, set ETA, mark ready, cancel</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Orders: assign a courier</td><td>✔</td><td>Self only</td></tr>
+      <tr><td>Deliveries (pickup and delivery proof)</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Walk-in sales: record</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Walk-in sales: void, restore</td><td>✔</td><td>—</td></tr>
+      <tr><td>Products: view, add, edit</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Products: delete, restore, delete permanently</td><td>✔</td><td>—</td></tr>
+      <tr><td>Categories: view, edit</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Categories: add, delete</td><td>✔</td><td>—</td></tr>
+      <tr><td>Partners, shipping rates</td><td>✔</td><td>—</td></tr>
+      <tr><td>Messages and reviews: read, reply, hide or show</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Messages and reviews: delete, restore</td><td>✔</td><td>—</td></tr>
+      <tr><td>Livelihood videos: view, add</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Livelihood videos: edit, delete</td><td>✔</td><td>—</td></tr>
+      <tr><td>Reports: view, add expenses</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Reports: approve, finalize, reopen, Excel export</td><td>✔</td><td>—</td></tr>
+      <tr><td>GCash QR: view, request removal</td><td>✔</td><td>✔</td></tr>
+      <tr><td>GCash QR: upload, confirm, replace, remove, approve requests</td><td>✔</td><td>—</td></tr>
+      <tr><td>Users, Archive, Activity Log</td><td>✔</td><td>—</td></tr>
+    </table>
+  </div></div>
+</div>
+
+<!-- ───────────── QUICK FIXES ───────────── -->
+<div class="um-pane" id="um-help">
+  <div class="card border-0 shadow-sm um-card"><div class="card-body">
+    <h2>Quick fixes</h2>
+    <table>
+      <tr><th>Problem</th><th>What to do</th></tr>
+      <tr><td>Locked out after wrong passwords</td><td>Wait about 5 minutes, or use Forgot password.</td></tr>
+      <tr><td>Reset email didn't arrive</td><td>Check spam, wait, and try again (there are hourly limits).</td></tr>
+      <tr><td>Can't reuse my old password</td><td>Not allowed. Choose a new one.</td></tr>
+      <tr><td>Can't add or approve an expense</td><td>The month is finalized. An Admin must reopen it first.</td></tr>
+      <tr><td>Can't assign an order to another courier</td><td>Only an Admin can. Staff assign to themselves.</td></tr>
+      {% if user.is_admin_user %}
+      <tr><td>Staff can't sign in to the mobile app</td><td>Tick mobile access for the staff in the /admin/ site.</td></tr>
+      <tr><td>Wrong total in a finalized month</td><td>Reopen, fix, and finalize again.</td></tr>
+      <tr><td>Customer paid the wrong GCash account</td><td>Check the active QR in GCash QR Code right away.</td></tr>
+      {% endif %}
+    </table>
+  </div></div>
+</div>
+{% endblock %}
+
+{% block dash_js %}
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.um-tab');
+  var panes = document.querySelectorAll('.um-pane');
+  function show(id) {
+    tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.um === id); });
+    panes.forEach(function (p) { p.classList.toggle('active', p.id === 'um-' + id); });
+    if (history.replaceState) history.replaceState(null, '', '#' + id);
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.um); }); });
+  document.querySelectorAll('.um-fig img').forEach(function (img) {
+    img.addEventListener('click', function () { img.classList.toggle('zoom'); });
+  });
+  var h = (location.hash || '').replace('#', '');
+  if (h && document.getElementById('um-' + h)) show(h);
+})();
+</script>
+{% endblock %}

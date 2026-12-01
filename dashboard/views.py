@@ -1909,6 +1909,13 @@ def user_delete_permanent(request, pk):
     return _archive_redirect('customers' if user.role == 'customer' else 'staff')
 
 
+# ─── User Manual ────────────────────────────────────────────────────────────────
+@staff_required
+def user_manual(request):
+    """Admin and Staff side user manual. Staff see the staff guide; admins also get the admin-only guide."""
+    return render(request, 'dashboard/manual.html')
+
+
 # ─── Archive ────────────────────────────────────────────────────────────────────
 @admin_required
 def archive(request):

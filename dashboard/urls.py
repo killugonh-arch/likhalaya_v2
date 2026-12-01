@@ -64,6 +64,8 @@ urlpatterns = [
     path('users/<int:pk>/delete-permanent/', views.user_delete_permanent, name='user_delete_permanent'),
     # Archive
     path('archive/', views.archive, name='archive'),
+    # User Manual (Admin and Staff)
+    path('manual/', views.user_manual, name='user_manual'),
     # Activity Log
     path('activity/', views.activity_log, name='activity_log'),
     path('activity/user/<str:username>/', views.activity_log_user, name='activity_log_user'),
